@@ -7,3 +7,8 @@ A proof of concept for a video generated avatar chatbot.
 - The generated video is shown to the user.
 
 Currently video generation costs are high and the model takes a long time to generate the video. However, as technology gets better a setup like this should become viable.
+
+<br>
+
+<img src="images/image1.png" alt="App screenshot" height="500">
+<p>UI</p>
