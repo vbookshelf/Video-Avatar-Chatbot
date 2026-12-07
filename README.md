@@ -1,4 +1,4 @@
-# Video Gen Avatar Chatbot
+# Video Avatar Chatbot - Concept
 A proof of concept for a video generated avatar chatbot.
 
 - User sends a message
