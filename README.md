@@ -1,8 +1,9 @@
 # Video Avatar Chatbot - Concept
 A proof of concept for a video generated avatar chatbot.
 
-- User sends a message
-- A text model generates a text response
+- Runs in the browser.
+- User sends a message.
+- A text model generates a text response.
 - The text response is sent to a video generation model along with a photo of the avatar. The video model is asked to create a video of the avatar speaking the text response.
 - The generated video is shown to the user.
 
