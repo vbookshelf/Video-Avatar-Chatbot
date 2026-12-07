@@ -30,5 +30,5 @@ Currently video generation costs are high and a model can take approx. 30 second
 ## Revision history
 
 Version 1.0<br>
-8-Dec-2026<br>
+7-Dec-2026<br>
 First release.
