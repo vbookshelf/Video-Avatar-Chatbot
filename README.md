@@ -11,7 +11,7 @@ Currently video generation costs are high and a model can take approx. 30 second
 <br>
 
 <img src="images/image1.png" alt="App screenshot" height="500">
-<p>UI</p>
+
 
 # How to run this app
 - This is a simple Flask app.
