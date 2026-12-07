@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Video Avatar Chatbot</title>
+<style>
+  :root {
+    --paper: #e8eeed; --panel: #f8faf9; --ink: #14262b; --muted: #5b6e72;
+    --line: #c5d2d2; --accent: #0e6b73; --accent-ink: #fff; --danger: #a4302a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }  /* otherwise our display rules override the hidden attribute */
+  html, body { margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink); min-height: 100vh;
+    font: 16px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main {
+    max-width: 960px; margin: 0 auto; padding: 40px 24px 56px;
+    display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 40px; align-items: start;
+  }
+  .stage {
+    position: relative; aspect-ratio: 9 / 16; width: 100%; background: #0d1b1f;
+    border-radius: 22px; overflow: hidden;
+    box-shadow: 0 0 0 1px var(--line), 0 18px 40px -22px rgba(20, 38, 43, .55);
+  }
+  .stage img, .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stage[data-state="loading"] #avatar { filter: saturate(.55) brightness(.7); }
+  .overlay {
+    position: absolute; inset: 0; display: none; flex-direction: column;
+    align-items: center; justify-content: center; gap: 6px; color: #fff;
+    text-align: center; padding: 24px; pointer-events: none;
+  }
+  .stage[data-state="loading"] .overlay { display: flex; }
+  .overlay .big { font-size: 2.4rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .overlay .small { font-size: .9rem; opacity: .85; }
+
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font-size: 1.6rem; line-height: 1.2; margin: 4px 0 6px; letter-spacing: -.01em; }
+  .lede { color: var(--muted); margin: 0 0 16px; max-width: 46ch; }
+  .link { background: none; color: var(--accent); padding: 4px 2px; font-weight: 600; text-decoration: underline; }
+
+  .log {
+    height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
+    padding: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+  }
+  .empty { margin: auto; color: var(--muted); text-align: center; max-width: 30ch; }
+  .msg { max-width: 85%; padding: 9px 14px; border-radius: var(--radius); overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .msg.bot small { display: block; margin-top: 2px; font-size: .78rem; color: var(--muted); }
+  .msg.has-video { cursor: pointer; }
+  .msg.has-video:hover { border-color: var(--accent); }
+
+  .send { display: flex; gap: 10px; margin-top: 12px; }
+  input[type="text"] {
+    flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid var(--line);
+    border-radius: var(--radius); background: var(--panel); color: var(--ink); font: inherit;
+  }
+  input:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button {
+    appearance: none; border: 0; background: var(--accent); color: var(--accent-ink);
+    font: inherit; font-weight: 600; padding: 12px 22px; border-radius: var(--radius); cursor: pointer;
+  }
+  button:disabled, input:disabled { opacity: .55; cursor: not-allowed; }
+
+  .error {
+    margin-top: 12px; padding: 12px 14px; border: 1px solid var(--danger); border-radius: var(--radius);
+    color: var(--danger); background: #fbefee; font-size: .9rem; overflow-wrap: anywhere;
+  }
+  .error[hidden] { display: none; }
+
+  dl.stats { margin: 24px 0 0; border-top: 1px solid var(--line); }
+  .stats .row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .stats dt { color: var(--muted); }
+  .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+  .stats dd small { display: block; font-weight: 400; color: var(--muted); font-size: .78rem; }
+
+  @media (max-width: 760px) {
+    main { grid-template-columns: 1fr; gap: 28px; padding-top: 24px; }
+    .stage { max-width: 360px; margin: 0 auto; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="stage" id="stage" data-state="idle">
+    <video id="avatar" src="{{ url_for('static', filename='avatar-waiting.mp4') }}" poster="{{ url_for('static', filename='avatar.png') }}" autoplay loop muted playsinline aria-label="The avatar you are chatting with"></video>
+    <video id="video" controls playsinline hidden></video>
+    <div class="overlay" aria-live="polite">
+      <div class="big" id="timer">0.0 s</div>
+      <div class="small" id="phase">Thinking…</div>
+    </div>
+  </div>
+
+  <section>
+    <div class="head">
+      <h1>Chat with the avatar</h1>
+      <button class="link" id="reset" type="button">New chat</button>
+    </div>
+    <p class="lede">Each reply is one sentence from {{ chat_model.display_name }}, then a {{ aspect_ratio }} {{ resolution }} video of the avatar saying it.</p>
+
+    <div class="log" id="log" aria-live="polite">
+      <p class="empty" id="empty">Say hello. The reply appears first; the video follows.</p>
+    </div>
+    <form class="send" id="form">
+      <input type="text" id="text" maxlength="{{ max_input }}" placeholder="Type a message" autocomplete="off" aria-label="Message">
+      <button id="send" type="submit" {% if not has_key %}disabled{% endif %}>Send</button>
+    </form>
+    {% if not has_key %}
+      <div class="error">No OpenRouter API key found. Add OPENROUTER_API_KEY_FOR_TESTING to your env file and restart the app.</div>
+    {% endif %}
+    <div class="error" id="error" hidden></div>
+
+    <dl class="stats" aria-label="Generation stats">
+      <div class="row"><dt>Chat model</dt><dd>{{ chat_model.display_name }}<small>{{ chat_model.model_id }}</small></dd></div>
+      <div class="row"><dt>Video model</dt><dd>{{ video_model.display_name }}<small>{{ video_model.model_id }}</small></dd></div>
+      <div class="row"><dt>Reply</dt><dd id="s-chat">—</dd></div>
+      <div class="row"><dt>Video</dt><dd id="s-video">—</dd></div>
+      <div class="row"><dt>Generation time</dt><dd id="s-render">—</dd></div>
+      <div class="row"><dt>Turn total</dt><dd id="s-turn">—</dd></div>
+      <div class="row"><dt>Session cost</dt><dd id="s-total">$0.00</dd></div>
+    </dl>
+  </section>
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), avatar = $("avatar"), video = $("video"), log = $("log");
+  const input = $("text"), send = $("send"), errBox = $("error");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  let timerId = null, sessionCost = 0;
+
+  const money = (v, d = 4) => (v == null ? "cost n/a" : "$" + Number(v).toFixed(d));
+  const showError = (msg) => { errBox.textContent = msg; errBox.hidden = !msg; };
+  function turnTotal(job) {
+    const parts = [job.chat_cost, job.video_cost].filter((v) => v != null);
+    if (!parts.length) return "cost n/a";
+    const sum = parts.reduce((a, b) => a + b, 0);
+    return "$" + sum.toFixed(4) + (parts.length < 2 ? " (partial)" : "");
+  }
+  function addSession(v) { sessionCost += v || 0; $("s-total").textContent = "$" + sessionCost.toFixed(4); }
+
+  function addMsg(role, text) {
+    const empty = $("empty"); if (empty) empty.remove();
+    const d = document.createElement("div");
+    d.className = "msg " + role;
+    const p = document.createElement("span"); p.textContent = text; d.append(p);
+    log.append(d); log.scrollTop = log.scrollHeight;
+    return d;
+  }
+  function setNote(bubble, note) {
+    let s = bubble.querySelector("small");
+    if (!s) { s = document.createElement("small"); bubble.append(s); }
+    s.textContent = note;
+  }
+
+  function startTimer(phase) {
+    const t0 = performance.now();
+    $("phase").textContent = phase; $("timer").textContent = "0.0 s";
+    stage.dataset.state = "loading";
+    timerId = setInterval(() => { $("timer").textContent = ((performance.now() - t0) / 1000).toFixed(1) + " s"; }, 100);
+  }
+  function stopTimer() { clearInterval(timerId); timerId = null; }
+
+  function playVideo(url) {
+    stopTimer();
+    video.src = url + "?t=" + Date.now();
+    video.hidden = false; avatar.hidden = true; avatar.pause(); stage.dataset.state = "done";
+    video.play().catch(() => {});  // if autoplay is blocked, the controls are visible
+  }
+  function showAvatar() {
+    video.pause(); video.hidden = true; avatar.hidden = false; avatar.play().catch(() => {});
+  }
+  video.addEventListener("ended", () => { showAvatar(); stage.dataset.state = "idle"; });
+  function setBusy(b) { send.disabled = b; input.disabled = b; send.textContent = b ? "Working…" : "Send"; if (!b) input.focus(); }
+
+  $("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const text = input.value.trim();
+    if (!text || send.disabled) return;
+    showError(""); addMsg("user", text); input.value = "";
+    setBusy(true); showAvatar(); startTimer("Thinking…");
+    $("s-chat").textContent = "—"; $("s-video").textContent = "—"; $("s-render").textContent = "—"; $("s-turn").textContent = "—";
+    let bubble = null;
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      while (true) {
+        await sleep(1000);
+        const r = await fetch(`/api/status/${data.job_id}`);
+        const job = await r.json();
+        if (!r.ok) throw new Error(job.error || "Status check failed");
+        if (job.reply && !bubble) {
+          bubble = addMsg("bot", job.reply); setNote(bubble, "Rendering video…");
+          $("phase").textContent = "Rendering video…";
+          $("s-chat").textContent = `${job.chat_time_s.toFixed(1)} s · ${money(job.chat_cost, 5)}`;
+          addSession(job.chat_cost);
+        }
+        if (job.status === "completed") {
+          $("s-video").textContent = `${job.duration_s.toFixed(2)} s of video · ${money(job.video_cost, 3)}`;
+          $("s-render").textContent = `${job.video_time_s.toFixed(2)} s`;
+          addSession(job.video_cost);
+          $("s-turn").textContent = turnTotal(job);
+          bubble.dataset.video = job.video_url; bubble.classList.add("has-video");
+          setNote(bubble, "Click to replay"); playVideo(job.video_url);
+          break;
+        }
+        if (job.status === "video_failed") { setNote(bubble, "Video failed"); $("s-turn").textContent = turnTotal(job); throw new Error(job.error || "Video failed"); }
+        if (job.status === "failed") throw new Error(job.error || "Reply failed");
+      }
+    } catch (err) {
+      showError(err.message); stopTimer(); stage.dataset.state = "idle";
+    } finally {
+      setBusy(false);
+    }
+  });
+
+  log.addEventListener("click", (e) => {
+    const b = e.target.closest(".msg.has-video");
+    if (b && !send.disabled) playVideo(b.dataset.video);
+  });
+
+  $("reset").addEventListener("click", async () => {
+    if (send.disabled) return;
+    await fetch("/api/reset", { method: "POST" });
+    log.innerHTML = '<p class="empty" id="empty">Say hello. The reply appears first; the video follows.</p>';
+    showAvatar(); stage.dataset.state = "idle"; showError("");
+    sessionCost = 0; $("s-total").textContent = "$0.00"; $("s-chat").textContent = "—"; $("s-video").textContent = "—"; $("s-render").textContent = "—"; $("s-turn").textContent = "—";
+  });
+})();
+</script>
+</body>
+</html>
