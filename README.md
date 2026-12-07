@@ -19,7 +19,7 @@ Currently video generation costs are high and a model can take approx. 30 second
 - Ensure the the uv package manager is installed.
 - Download the project folder and unzip.
 - Add your OpenRouter API key to the ```my-api-keys.env.txt``` file.
-- Change the file name from ```my-api-keys.env.txt```` to ```my-api-keys.env```
+- Change the file name from ```my-api-keys.env.txt``` to ```my-api-keys.env```
 - Terminal: cd into the ```Video-Avatar-Chatbot-v1.0``` folder.
 - Terminal: ```uv run app.py```
 - The app will open in your browser.
