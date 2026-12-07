@@ -16,6 +16,7 @@ Currently video generation costs are high and a model can take approx. 30 second
 
 # How to run this app
 - This is a simple Flask app.
+- Uses the OpenRouter API.
 - Ensure the the uv package manager is installed.
 - Download the project folder and unzip.
 - Add your OpenRouter API key to the ```my-api-keys.env.txt``` file.
