@@ -24,6 +24,7 @@ Currently video generation costs are high and a model can take approx. 30 second
 ### Notes
 - Text model: qwen/qwen3.5-flash-02-23, Price: $0.065/$0.26per 1M
 - Video generation model: x-ai/grok-imagine-video-1.5-lite, Price: from $0.02/second
+- When the avatar is not speaking, a looping video is played to simulate liveness.
 
 <br>
 
