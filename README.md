@@ -12,3 +12,23 @@ Currently video generation costs are high and a model can take approx. 30 second
 
 <img src="images/image1.png" alt="App screenshot" height="500">
 <p>UI</p>
+
+# How to run this app
+- Ensure the the uv package manager is installed.
+- Download the project folder and unzip.
+- Add your OpenRouter API key to the my-api-keys.env.txt file.
+- Change the file name from ```my-api-keys.env.txt```` to ```my-api-keys.env```
+- Terminal: cd into the ```Video-Avatar-Chatbot-v1.0``` folder.
+- Terminal: ```uv run app.py```
+
+### Notes
+- Text model: qwen/qwen3.5-flash-02-23, Price: $0.065/$0.26per 1M
+- Video generation model: x-ai/grok-imagine-video-1.5-lite, Price: from $0.02/second
+
+<br>
+
+## Revision history
+
+Version 1.0<br>
+8-Dec-2026<br>
+First release.
