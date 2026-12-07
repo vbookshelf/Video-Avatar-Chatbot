@@ -1,5 +1,5 @@
 # Video Avatar Chatbot - Concept
-A proof of concept for a video generated avatar chatbot.
+A working proof of concept for a video generated avatar chatbot.
 
 - Runs in the browser.
 - User sends a message.
